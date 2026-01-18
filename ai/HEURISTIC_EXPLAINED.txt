@@ -1,0 +1,180 @@
+================================================================================
+                    HEURISTIC EVALUATION - HOW IT WORKS
+================================================================================
+
+The heuristic is an "educated guess" function that estimates who's winning
+when we can't search all the way to the end of the game (used for 4x4 boards).
+
+================================================================================
+                              FLOW DIAGRAM
+================================================================================
+
+                         ┌─────────────────────┐
+                         │   START HEURISTIC   │
+                         │     score = 0       │
+                         └──────────┬──────────┘
+                                    │
+                                    ▼
+                    ┌───────────────────────────────┐
+                    │  Get all lines (rows, cols,   │
+                    │  diagonals) - 10 lines total  │
+                    └───────────────┬───────────────┘
+                                    │
+                                    ▼
+                    ┌───────────────────────────────┐
+                    │     For each line...          │
+                    └───────────────┬───────────────┘
+                                    │
+                                    ▼
+                    ┌───────────────────────────────┐
+                    │  Count pieces in this line:   │
+                    │  - me_count (AI pieces)       │
+                    │  - them_count (opponent)      │
+                    └───────────────┬───────────────┘
+                                    │
+                                    ▼
+                         ┌──────────────────┐
+                         │ Both players     │
+                    ┌────│ have pieces?     │────┐
+                    │YES └──────────────────┘ NO │
+                    │                            │
+                    ▼                            ▼
+           ┌──────────────┐          ┌─────────────────────┐
+           │ LINE BLOCKED │          │  EVALUATE LINE...   │
+           │ Skip (add 0) │          │  (see scoring below)│
+           └──────────────┘          └─────────────────────┘
+                    │                            │
+                    └──────────┬─────────────────┘
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │  More lines to check?│
+                    └──────────┬───────────┘
+                         YES   │   NO
+                    ┌──────────┴──────────┐
+                    │                     │
+                    ▼                     ▼
+              (loop back)     ┌─────────────────────┐
+                              │  Add center bonus   │
+                              │  (+0.5 / -0.5)      │
+                              └──────────┬──────────┘
+                                         │
+                                         ▼
+                              ┌─────────────────────┐
+                              │   RETURN score      │
+                              │   (positive = AI    │
+                              │    is winning)      │
+                              └─────────────────────┘
+
+
+================================================================================
+                            SCORING TABLE
+================================================================================
+
+For a 4x4 board (need 4 in a row to win):
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        AI's PIECES (opponent has 0)                         │
+├─────────────────┬─────────────┬─────────────────────────────────────────────┤
+│ AI Pieces       │ Score       │ Meaning                                     │
+├─────────────────┼─────────────┼─────────────────────────────────────────────┤
+│ 3 out of 4      │ +60         │ One move from winning! (very good)          │
+│ 2 out of 4      │ +12         │ Building a threat (good)                    │
+│ 1 out of 4      │ +1          │ Some progress (minor)                       │
+│ 0 out of 4      │ +0          │ Empty line (neutral)                        │
+└─────────────────┴─────────────┴─────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     OPPONENT's PIECES (AI has 0)                            │
+├─────────────────┬─────────────┬─────────────────────────────────────────────┤
+│ Opp. Pieces     │ Score       │ Meaning                                     │
+├─────────────────┼─────────────┼─────────────────────────────────────────────┤
+│ 3 out of 4      │ -70         │ DANGER! Must block next turn!               │
+│ 2 out of 4      │ -14         │ Threat building (concerning)                │
+│ 1 out of 4      │ -1          │ Minor threat (small concern)                │
+│ 0 out of 4      │ -0          │ Empty line (neutral)                        │
+└─────────────────┴─────────────┴─────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           BLOCKED LINES                                     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ If BOTH players have pieces in a line → Score: 0 (skip it)                  │
+│ Neither player can win on this line anymore.                                │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           CENTER BONUS                                      │
+├─────────────────┬─────────────┬─────────────────────────────────────────────┤
+│ Position        │ Score       │ Meaning                                     │
+├─────────────────┼─────────────┼─────────────────────────────────────────────┤
+│ AI has center   │ +0.5        │ Strategic advantage (small bonus)           │
+│ Opp has center  │ -0.5        │ Opponent has advantage (small penalty)      │
+└─────────────────┴─────────────┴─────────────────────────────────────────────┘
+
+
+================================================================================
+                          CONCRETE EXAMPLE
+================================================================================
+
+Board state (AI plays O):
+
+         Col 0   Col 1   Col 2   Col 3
+       ┌───────┬───────┬───────┬───────┐
+Row 0  │   X   │   O   │       │       │
+       ├───────┼───────┼───────┼───────┤
+Row 1  │       │   O   │       │       │
+       ├───────┼───────┼───────┼───────┤
+Row 2  │       │       │   X   │       │
+       ├───────┼───────┼───────┼───────┤
+Row 3  │       │       │       │       │
+       └───────┴───────┴───────┴───────┘
+
+Evaluation:
+
+LINE                    │ AI (O) │ OPP (X) │ STATUS    │ SCORE
+────────────────────────┼────────┼─────────┼───────────┼───────
+Row 0: [X,O,_,_]        │   1    │    1    │ BLOCKED   │   0
+Row 1: [_,O,_,_]        │   1    │    0    │ Open (AI) │  +1
+Row 2: [_,_,X,_]        │   0    │    1    │ Open(Opp) │  -1
+Row 3: [_,_,_,_]        │   0    │    0    │ Empty     │   0
+Col 0: [X,_,_,_]        │   0    │    1    │ Open(Opp) │  -1
+Col 1: [O,O,_,_]        │   2    │    0    │ Open (AI) │ +12  ← Good!
+Col 2: [_,_,X,_]        │   0    │    1    │ Open(Opp) │  -1
+Col 3: [_,_,_,_]        │   0    │    0    │ Empty     │   0
+Main Diag: [X,O,X,_]    │   1    │    2    │ BLOCKED   │   0
+Anti Diag: [_,_,X,_]    │   0    │    1    │ Open(Opp) │  -1
+────────────────────────┴────────┴─────────┴───────────┴───────
+                                           SUBTOTAL:    +9
+
+Center positions (1,1), (1,2), (2,1), (2,2):
+- O at (1,1): +0.5
+- X at (2,2): -0.5
+                                     CENTER BONUS:      0
+
+                                     ═══════════════════════
+                                     FINAL SCORE:      +9
+                                     ═══════════════════════
+
+Interpretation: Score is positive → AI (O) is slightly ahead!
+The AI has a nice two-in-a-row on Column 1.
+
+
+================================================================================
+                         WHY THESE NUMBERS?
+================================================================================
+
+1. THREAT PRIORITY (70 > 60):
+   - Opponent's 3-in-a-row scores HIGHER than AI's 3-in-a-row
+   - Why? Because BLOCKING is more urgent than ATTACKING
+   - If you don't block, you lose IMMEDIATELY
+
+2. EXPONENTIAL GROWTH (n²):
+   - 1 piece = 1 point
+   - 2 pieces = 4 points (would be, but overridden to 12)
+   - More pieces = exponentially more valuable
+
+3. CENTER BONUS IS SMALL (0.5):
+   - Center control matters, but not as much as winning lines
+   - It's a "tiebreaker" when other factors are equal
+
+================================================================================

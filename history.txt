@@ -1,0 +1,9 @@
+x,Smart AI,Tie
+o,Random AI,Random AI
+erez,elah,erez
+erez,Random AI,erez
+erez,Random AI,erez
+ere,Random AI,Random AI
+erez,Smart AI,Tie
+ארז,Random AI,ארז
+eraz,Random AI,eraz
